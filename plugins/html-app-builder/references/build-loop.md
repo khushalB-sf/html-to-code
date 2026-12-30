@@ -11,26 +11,16 @@ for each feature, in dependency order:
 
 ## Quick mode (default for screens only)
 
-Used when the work has no backend, unless the user asked to pause after each module. The user can choose the full loop instead at plan approval. Record the choice at the top of `docs/tasks.md` as `Mode: quick` or `Mode: full`.
+Used when the work has no backend. The user can choose the full loop instead at plan approval. Record the choice at the top of `docs/tasks.md` as `Mode: quick` or `Mode: full`.
 
 - One module holds all the work, with tasks grouped by screen: `init "1:App#ui"`. On an existing loop, use `add` with the next free ID instead.
 - Keep planning documents short. Do not compare designs.
 - One build pass, then one code review and one QA round. Fix and retest until no Critical, High or Medium bug is open. Low bugs are listed with a reason.
 - Unit tests, the layout check and accessibility checks still run. There is no separate cross-feature QA.
 
-## Pause after each module
-
-For a user who wants to test one page or module at a time: `config pause on "their words"`.
-
-- Plan **one module per page**, plus the foundation, even for screens only. This replaces quick mode's single module; do not use `init "1:App#ui"`.
-- Every module still gets its tests, code review and QA.
-- When a module finishes, the tracker prints `ASK USER: paused`. Tell the user which page to open (the preview folder below) and what to try, then wait.
-- When they say to continue, run `proceed "their words"`. If they report a problem, run `reopen ID "what is wrong"`.
-- `config pause off "their words"` lets the loop run to the end.
-
 ## Rules for running it
 
-- **Do not stop between steps or features to ask "shall I continue?"** The user approved the feature list already. Post a short progress line and carry on. The one exception is a pause the user asked for (above).
+- **Do not stop between steps or features to ask "shall I continue?"** The user approved the feature list already. Post a short progress line and carry on.
 - Stop only when the tracker prints `ASK USER` or `ALL FEATURES FINISHED`, when the user interrupts, or when a step needs an approval the user has not given (production, spending, accounts, secrets, deleting data).
 - **The tracker decides, not opinion.** Never edit `docs/loop-state.json` by hand and never call a feature finished unless the tracker says so.
 - One feature is active at a time.

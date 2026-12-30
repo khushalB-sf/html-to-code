@@ -26,7 +26,7 @@ Read `architecture.md` in `${CLAUDE_PLUGIN_ROOT}/references/` (or the folder giv
 - **Requirements:** screens, flows, roles, data entities, validation, API endpoints, edge cases and unknowns. Label inferences `ASSUMPTION`.
 - **Scope and database:** prepare the four decisions in `decisions.md`, with one recommended database, the reason from this project and one alternative. For a full app, write `docs/database.md`.
 - **Stack:** the user already chose React (Vite) or Next.js; keep it. For an existing project, keep its stack. List packages for complex UI elements as `project-setup.md` describes.
-- **Tasks:** one module per feature (one per page if the user asked to pause after each module), ordered by dependency, with separate FE and BE tasks. Every task has an ID and a testable "Done when".
+- **Tasks:** one module per feature, ordered by dependency, with separate FE and BE tasks. Every task has an ID and a testable "Done when".
 - **Assumptions and permissions:** list every guessed rule and what each role may do, so the user can correct them before building.
 - **Coverage:** link every item in `docs/inventory.json` to a feature and task in `docs/coverage.json`. Never skip one silently.
 - **API contract:** write request, response, errors and permissions before FE and BE work begins.

@@ -15,7 +15,7 @@ An AI product team that takes an HTML template from design to deployment, and ad
 
 ## Start of a build
 
-You can give one HTML file or a folder of HTML pages. You are asked for framework, scope, design (match exactly or improve), Figma, end-to-end tests and whether to pause after each module, together. Screens-only work uses quick mode: one module, one review and QA round.
+You are asked for framework, scope, design (match exactly or improve), Figma and end-to-end tests together. Screens-only work uses quick mode: one module, one review and QA round.
 
 ## Team
 

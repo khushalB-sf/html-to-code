@@ -11,7 +11,6 @@ Before any work, ask these in one go and wait. Skip any the request already answ
 | Design | Match the HTML exactly; improve the UX | `mode` in `docs/design/changes.json` (`exact` or `improve`), and `CLAUDE.md` |
 | Figma | No; yes | `CLAUDE.md` |
 | End-to-end tests | Yes; no | `config e2e on\|off "their words"` |
-| Pause after each module | No; yes, so you can try each page before the next | `config pause on\|off "their words"` |
 
 For screens only, also run `config database none`, `config hosting none` and `config signin none` with the same words. Do not ask about them. For a full app they are asked during planning, as `decisions.md` describes.
 

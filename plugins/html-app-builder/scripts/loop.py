@@ -7,7 +7,6 @@ Set up
   config unavailable ITEM "WHY"    this environment cannot run that check
   config e2e on|off "USER WORDS"   did the user want end-to-end tests?
   config token_limit N "USER WORDS"
-  config pause on|off "USER WORDS"         stop after each finished feature
   config scope full|ui "USER WORDS"        full app, or screens only
   config database NAME|none "USER WORDS"   the database the user chose
   config hosting NAME|none "USER WORDS"    or undecided
@@ -16,7 +15,6 @@ Set up
   init SPEC...  |  add SPEC...     SPEC is ID:Name@deps#ui,api  (or #none)
 Run
   next | status | summary
-  proceed "USER WORDS"             continue after a pause
   done STAGE                       design, backend, frontend, tests, fix
   done fix --no-code "WHY"         only if nothing needed changing
   qa REPORT.json                   runs the checks, then judges the report
@@ -429,11 +427,6 @@ def show_next(s):
                   f" the limit is {limit:,}. Raise the limit or stop?")
             return
     cur = next((f for f in s["features"] if f["status"] == "ACTIVE"), None)
-    if not cur and s.get("paused"):
-        print(f"ASK USER: paused after feature {', '.join(s['paused'])}. Let the"
-              " user try it, then: proceed \"...\" (to report a problem:"
-              " reopen ID \"what is wrong\")")
-        return
     if not cur:
         ok = {f["id"] for f in s["features"] if f["status"] in FINISHED}
         cur = next((f for f in s["features"] if f["status"] == "TODO"
@@ -891,11 +884,6 @@ def config(s, a):
     elif len(a) == 3 and a[0] == "token_limit" and a[1].isdigit():
         s["token_limit"] = int(a[1]) or None
         approve(s, f"token limit {a[1]}", a[2])
-    elif len(a) == 3 and a[0] == "pause" and a[1] in ("on", "off"):
-        s["pause"] = a[1] == "on"
-        if not s["pause"]:
-            s["paused"] = []
-        approve(s, "pause after each feature: " + a[1], a[2])
     elif len(a) == 3 and a[0] == "e2e" and a[1] in ("on", "off"):
         s["e2e"] = a[1]
         approve(s, "end-to-end tests: " + a[1], a[2])
@@ -921,8 +909,7 @@ def main(a):
     count = {"recheck": 0, "next": 0, "status": 0, "summary": 0, "checkpoints": 0, "qa": 1,
              "restore": 1, "production": 1, "usage": 2, "block": 2,
              "unblock": 2, "accept": 2, "reopen": 2, "approve": 2,
-             "downgrade": 4, "close": 4, "skip-tests": 2, "validate": 1,
-             "proceed": 1}
+             "downgrade": 4, "close": 4, "skip-tests": 2, "validate": 1}
     if cmd in count and len(a) != count[cmd]:
         fail(f"{cmd} takes {count[cmd]} argument(s). See --help")
     s = load()
@@ -955,11 +942,6 @@ def main(a):
         done(s, a)
     elif cmd == "qa":
         qa(s, a[0])
-    elif cmd == "proceed":
-        if not s.get("paused"):
-            fail("the loop is not paused")
-        approve(s, "continue after feature " + ", ".join(s["paused"]), a[0])
-        s["paused"] = []
     elif cmd == "skip-tests":
         skip_tests(s, a[0], a[1])
     elif cmd == "validate":
@@ -1027,9 +1009,6 @@ def main(a):
             s["review"]["features"].remove(f["id"])  # publish again on pass
     elif cmd != "next":
         fail(f"unknown command {cmd}")
-    new = [i for i in finished(s) if i not in before]
-    if new and s.get("pause"):
-        s["paused"] = new
     show_next(s)
     if cmd != "next" and finished(s) != before:
         publish(s)

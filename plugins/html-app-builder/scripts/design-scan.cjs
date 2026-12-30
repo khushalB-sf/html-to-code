@@ -2,11 +2,10 @@
 /* Uses an HTML file in a real browser: opens every screen it can reach,
  * measures the design, tests it, and captures layers for Figma.
  *
- *   node design-scan.cjs FILE.html|FOLDER OUTDIR [--max-states 60] [--no-explore] [--theme dark] [--jobs 4]
+ *   node design-scan.cjs FILE.html OUTDIR [--max-states 60] [--no-explore] [--theme dark] [--jobs 4]
  *
  * Needs playwright-core and axe-core installed in the current folder or in
  * ./.design-tools (npm i --prefix .design-tools playwright-core axe-core).
- * With a folder, every .html file in it is a page and a starting screen.
  * Writes OUTDIR/scan.json, layers.json, icons/ and shots/.
  */
 const fs = require('fs'), path = require('path');
@@ -30,15 +29,7 @@ const theme = opt('--theme', ''), jobs = Math.max(1, +opt('--jobs', 4));
 const [file, out] = args;
 if (!file || !out) { console.error('usage: design-scan.cjs FILE.html OUTDIR'); process.exit(2); }
 const WIDTHS = [1440, 768, 360], ORIGIN = 'http://template.localhost';
-const isDir = fs.statSync(file).isDirectory();
-const root = isDir ? path.resolve(file) : path.dirname(path.resolve(file));
-// Same rule as inventory.py: every .html file, index.html first.
-const htmlIn = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(d => d.isDirectory()
-  ? (/^(node_modules|__MACOSX|\..*)$/.test(d.name) ? [] : htmlIn(path.join(dir, d.name)))
-  : /\.html?$/i.test(d.name) && !d.name.startsWith('._') ? [path.relative(root, path.join(dir, d.name)).split(path.sep).join('/')] : []);
-const pages = isDir ? htmlIn(root).sort((a, b) => (b === 'index.html') - (a === 'index.html') || (a < b ? -1 : 1)) : [path.basename(file)];
-if (!pages.length) { console.error('No .html files in ' + file); process.exit(2); }
-const urlOf = p => '/' + p.split('/').map(encodeURIComponent).join('/');
+const root = path.dirname(path.resolve(file)), main = path.basename(file);
 
 /* ---------- code that runs inside the page ---------- */
 function initPage() {
@@ -263,7 +254,7 @@ function layers() {
   const types = { '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json', '.html': 'text/html' };
 
   let relaunch = null;
-  async function open(start, steps, width = 1440) {
+  async function open(steps, width = 1440) {
     if (!browser.isConnected()) { relaunch ||= chromium.launch({ executablePath: exe }).then(b => { browser = b; relaunch = null; }); await relaunch; }
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
     await ctx.clock.setFixedTime(new Date('2026-01-15T10:00:00Z')); // same names and dates on every run
@@ -276,17 +267,17 @@ function layers() {
     await ctx.route('**/*', r => {
       const q = r.request(), u = new URL(q.url());
       if (u.origin === ORIGIN) {
-        if (q.isNavigationRequest() && q.frame() === page.mainFrame() && loaded) { if (!pages.includes(decodeURIComponent(u.pathname).slice(1))) exits.add(u.pathname + u.search); return r.fulfill({ status: 204 }); }
+        if (q.isNavigationRequest() && q.frame() === page.mainFrame() && loaded) { exits.add(u.pathname + u.search); return r.abort(); }
         const f = path.resolve(root, '.' + decodeURIComponent(u.pathname));
         if (f.startsWith(root + path.sep) && fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ body: fs.readFileSync(f), contentType: types[path.extname(f).toLowerCase()] || 'application/octet-stream' });
         blocked.add('missing file: ' + u.pathname); return r.fulfill({ status: 404, body: '' });
       }
-      if (q.isNavigationRequest() && q.frame() === page.mainFrame()) { exits.add(u.href.slice(0, 120)); return r.fulfill({ status: 204 }); }
+      if (q.isNavigationRequest() && q.frame() === page.mainFrame()) { exits.add(u.href.slice(0, 120)); return r.abort(); }
       if (q.method() === 'GET' && /^(stylesheet|font|image|script)$/.test(q.resourceType())) return r.continue();
       blocked.add('blocked request: ' + u.origin); return r.abort();
     });
     page.on('requestfailed', q => { const u = new URL(q.url()); if (u.origin !== ORIGIN) blocked.add('could not load: ' + u.origin); });
-    await page.goto(ORIGIN + urlOf(start), { waitUntil: 'load', timeout: 20000 });
+    await page.goto(ORIGIN + '/' + encodeURIComponent(main), { waitUntil: 'load', timeout: 20000 });
     loaded = true;
     if (theme) await page.evaluate(t => { document.documentElement.dataset.theme = t; document.documentElement.classList.add(t); }, theme);
     await page.waitForTimeout(250);
@@ -316,16 +307,14 @@ function layers() {
   }
 
   const states = [], sigs = new Set(), tried = new Set(), items = new Map(), failed = new Map(), queue = [];
-  // With a folder, the same control or layout on two pages counts for each page.
-  const tag = (c, at) => { if (isDir) { c.sig = at + '\n' + c.sig; for (const e of c.els) { e.file = at; e.key = at + '|' + e.key; } } return c; };
   const note = (els, id) => { for (const e of els) { if (!items.has(e.key)) items.set(e.key, { ...e, state: id }); else if (e.small) items.get(e.key).small = true; } };
-  function record(c, steps, how, at) {
+  function record(c, steps, how) {
     if (sigs.has(c.sig)) { note(c.els, states.find(s => s.sig === c.sig).id); return; }
     sigs.add(c.sig);
-    const st = { id: 'S' + String(states.length + 1).padStart(2, '0'), title: c.title, how, steps, sig: c.sig, els: c.els, ...(isDir ? { file: at } : {}) };
+    const st = { id: 'S' + String(states.length + 1).padStart(2, '0'), title: c.title, how, steps, sig: c.sig, els: c.els };
     states.push(st); queue.push(st); note(c.els, st.id);
   }
-  for (const at of pages) { const { page, ctx } = await open(at, []); record(tag(await page.evaluate(collect), at), [], isDir ? at : 'start', at); await ctx.close(); }
+  { const { page, ctx } = await open([]); record(await page.evaluate(collect), [], 'start'); await ctx.close(); }
   const pool = async (list, fn) => { let i = 0; await Promise.all(Array.from({ length: Math.min(jobs, list.length) }, async () => { while (i < list.length) await fn(list[i++]); })); };
   let clicks = 0, stopped = false; const started = Date.now();
   while (queue.length && !noExplore && !stopped) {
@@ -341,13 +330,13 @@ function layers() {
       if (states.length >= maxStates || clicks >= maxStates * 12) return;
       clicks++; let o; const s = { path: w.e.path, fill: w.fill };
       for (let go = 0; go < 2 && !found.has(w); go++) try {
-        o = await open(w.st.file || pages[0], w.st.steps); await step(o.page, s); found.set(w, { c: tag(await o.page.evaluate(collect), w.st.file), s });
+        o = await open(w.st.steps); await step(o.page, s); found.set(w, { c: await o.page.evaluate(collect), s });
       } catch (x) { w.err = String(x.message).split('\n')[0].slice(0, 100); if (!/closed|crash/i.test(w.err)) go = 2; } finally { if (o) await o.ctx.close().catch(() => {}); o = null; }
     });
     const worked = new Set([...found.keys()].map(w => w.e.key));
     for (const w of work) {
       const r = found.get(w);
-      if (r) { if (states.length < maxStates || sigs.has(r.c.sig)) record(r.c, [...w.st.steps, r.s], `${w.st.id} > ${w.e.label || w.e.kind}${w.fill ? ' (form filled in)' : ''}`, w.st.file); else stopped = true; }
+      if (r) { if (states.length < maxStates || sigs.has(r.c.sig)) record(r.c, [...w.st.steps, r.s], `${w.st.id} > ${w.e.label || w.e.kind}${w.fill ? ' (form filled in)' : ''}`); else stopped = true; }
       else if (!w.err) stopped = true;
       else if (!worked.has(w.e.key)) failed.set(w.e.key, `${w.e.kind} "${w.e.label}" in ${w.st.id}: ${w.err}`);
     }
@@ -358,7 +347,7 @@ function layers() {
   const total = {}, contrast = {}, axe = {}, icons = {}, overflow = [], small = {}, fonts = new Set(), trees = [], notes = {};
   let unknown = 0, pseudo = 0, images = 0, delegated = 0, tokens = {}; const used = {};
   await pool(states.flatMap(st => WIDTHS.map(w => ({ st, w }))), async ({ st, w }) => {
-      let o, last; for (let go = 0; go < 2 && !o; go++) try { o = await open(st.file || pages[0], st.steps, w); } catch (e) { last = String(e.message); if (!/closed|crash/i.test(last)) break; }
+      let o, last; for (let go = 0; go < 2 && !o; go++) try { o = await open(st.steps, w); } catch (e) { last = String(e.message); if (!/closed|crash/i.test(last)) break; }
       if (!o) { overflow.push({ state: st.id, width: w, problem: 'could not reach this screen at this width' }); return; }
       const { page, ctx } = o;
       await page.screenshot({ path: path.join(out, 'shots', `${st.id}-${w}.png`), fullPage: true });
@@ -370,7 +359,7 @@ function layers() {
       if (w === WIDTHS[0]) {
         for (const g in m.count) for (const k in m.count[g]) (total[g] ||= {})[k] = (total[g][k] || 0) + m.count[g][k];
         Object.assign(icons, m.icons); m.fonts.forEach(f => fonts.add(f)); unknown += m.unknown; pseudo += m.pseudo; images += m.images; delegated = m.delegated;
-        if (!st.steps.length) { const t = await page.evaluate(readTokens); tokens = st === states[0] ? { ...tokens, ...t } : { ...t, ...tokens }; }
+        if (st === states[0]) tokens = await page.evaluate(readTokens);
       }
       const L = await page.evaluate(layers); trees.push({ state: st.id, title: st.title, how: st.how, width: w, tree: L.tree }); for (const k in L.notes) notes[k] = (notes[k] || 0) + L.notes[k];
       await page.evaluate(axeSrc);
@@ -384,7 +373,7 @@ function layers() {
   fs.rmSync(path.join(out, 'icons'), { recursive: true, force: true }); fs.mkdirSync(path.join(out, 'icons'));
   const iconList = Object.values(icons).map((i, n) => { const name = `icon-${String(n + 1).padStart(2, '0')}`; fs.writeFileSync(path.join(out, 'icons', name + '.svg'), i.html.includes('xmlns=') ? i.html : i.html.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')); return { name, used_by: i.label, size: i.size }; });
   const scan = {
-    source: isDir ? path.basename(root) : pages[0], ...(isDir ? { pages } : {}), theme, states: states.map(({ sig, els, ...s }) => ({ ...s, steps: s.steps.length })), explored_fully: !stopped && !noExplore, clicks,
+    source: main, theme, states: states.map(({ sig, els, ...s }) => ({ ...s, steps: s.steps.length })), explored_fully: !stopped && !noExplore, clicks,
     controls: [...items.values()].map(({ key, click, path: p, ...e }) => ({ ...e, path: p })), not_clickable: [...failed.values()],
     measured: Object.fromEntries(Object.entries(total).map(([k, v]) => [k, sorted(v)])), tokens, fonts: [...fonts], icons: iconList, images,
     problems: { contrast: Object.values(contrast), accessibility: Object.values(axe), overflow, small_targets: Object.values(small), script_errors: [...errors] },

@@ -11,8 +11,6 @@ python3 inventory.py TEMPLATE.html
 python3 inventory.py --merge docs/design/original/scan.json
 ```
 
-**Several HTML files:** put them, with their CSS, scripts and images, in one folder and give the folder in place of `TEMPLATE.html` to both commands. Each file is one page. `enhanced.html` still holds every page, one `data-screen` each. If two files are not pages of the same app (an old copy, an email template), leave them out of the folder.
-
 The scan clicks through the page, opens screens, tabs and pop-ups, tries forms empty and filled in, and records exact colors, type, spacing, icons, controls and problems at 1440, 768 and 360 px.
 
 Then deal with what it could not do:

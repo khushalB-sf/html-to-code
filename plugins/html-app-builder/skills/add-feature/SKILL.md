@@ -38,7 +38,7 @@ First run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py"` and tell the us
 
 3. **Take a baseline:** install, lint, type-check, build and run the existing tests. Record any failures that exist before the change. Do not fix unrelated failures unless they block the feature; report them.
 
-4. **Ask at the start** the design, Figma and end-to-end and pause questions in `project-setup.md` section 0. Ask design only if HTML was supplied; otherwise match the existing app. A feature with no backend work uses quick mode (`build-loop.md`); the user can choose the full loop at Step 4.
+4. **Ask at the start** the design, Figma and end-to-end questions in `project-setup.md` section 0. Ask design only if HTML was supplied; otherwise match the existing app. A feature with no backend work uses quick mode (`build-loop.md`); the user can choose the full loop at Step 4.
 5. **Explore and ask** as `feature-method.md` describes: decide the size, explore the related code, then ask the user everything unclear in one go and wait.
 
 ## Step 2: Design the feature (agent: `figma-designer`)
