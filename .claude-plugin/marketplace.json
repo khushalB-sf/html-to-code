@@ -1,0 +1,7 @@
+{
+  "name": "html-app-builder-local",
+  "owner": { "name": "local" },
+  "plugins": [
+    { "name": "html-app-builder", "source": "./plugins/html-app-builder", "description": "HTML template to Figma design, build loop and deploy" }
+  ]
+}
