@@ -17,5 +17,5 @@ Shared references are in `${CLAUDE_PLUGIN_ROOT}/references/`; if that path does 
    - Not clear that the user approved the plan: show the feature list and ask once.
 3. **Status request only:** run `status`, explain it in plain words, and stop.
 4. **Run the loop** as `build-loop.md` describes until the tracker prints `ASK USER` or `ALL FEATURES FINISHED`.
-5. **Finish:** `qa-engineer` tests the flows that cross features (not in quick mode). If one is broken, use `reopen` and continue the loop. Then run the production gate in `production-ready.md`.
-6. **Report:** the output of `summary` in plain words: a table of features with QA rounds, bugs found, bugs fixed and result; blocked or accepted features with reasons; checks not run; time and tokens. Offer to push and open a pull request, as `shipping.md` describes. Offer `deploy-app` only if the production gate passed.
+5. **Finish:** `qa-engineer` tests the flows that cross features. If one is broken, use `reopen` and continue the loop. Then run the production gate in `production-ready.md`.
+6. **Report:** the output of `summary` in plain words: a table of features with QA rounds, bugs found, bugs fixed and result; blocked or accepted features with reasons; checks not run; time and tokens. Offer `deploy-app` only if the production gate passed.

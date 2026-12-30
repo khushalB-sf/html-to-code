@@ -1,7 +1,7 @@
 # Limitations
 
 What HTML App Builder cannot do, or cannot guarantee, and what to do about it.
-Applies to version 0.11.0. Last updated: 30 December 2026.
+Applies to version 0.7.0. Last updated: 22 December 2026.
 
 ## Not proven yet
 
@@ -23,12 +23,6 @@ Applies to version 0.11.0. Last updated: 30 December 2026.
 | Weak tests can still pass. The tracker counts tests; it does not judge how good they are. | Ask for a review of the tests on important features. |
 | Security checks do not replace a professional review. | Have a person review security before using real customer data. |
 | Automated accessibility tools find only some problems. | Test with a keyboard, a screen reader and, if possible, real users. |
-
-## Manual validation
-
-| Limitation | What to do |
-|---|---|
-| A `MANUAL` feature has no automated tests or QA, and the project cannot pass the production gate with it. | Add tests and QA before a production release. |
 
 ## Design phase
 
@@ -52,7 +46,6 @@ Applies to version 0.11.0. Last updated: 30 December 2026.
 | Your Figma plan's limits still apply: number of pages and light/dark modes. | The plugin adapts and tells you what it did. |
 | Fonts missing from Figma are replaced. | Install brand fonts first. |
 | Images, gradients and CSS decorations are simplified in Figma. | Use `enhanced.html` as the exact reference. |
-| With a folder of HTML pages, each file counts as one page. Only links and screens are followed, not data passed between pages (query strings, browser storage). | Tell the agent what one page passes to another. |
 | Hover menus, dragging, right-click menus and shortcuts are not found automatically. | Tell the agent about them. |
 | Automated checks find only some accessibility problems. | Test with a keyboard and a screen reader. |
 | Only real users can prove that the design is better. | Run the usability test with about five people. |
@@ -63,7 +56,7 @@ Applies to version 0.11.0. Last updated: 30 December 2026.
 
 | Limitation | What to do |
 |---|---|
-| New apps use React (Vite) or Next.js only. Existing projects keep their own stack. | Choose one of the two for a new app. |
+| New apps use MERN or Next.js only. Existing projects keep their own stack. | Choose one of the two for a new app. |
 | It is made for web apps, not native mobile apps. | Use another process for those. |
 | Tests need the right tools. In the workspace checked on 22 December 2026, no MongoDB or PostgreSQL was installed, Docker was not running, and only Chromium was found. | Read the setup check at the start. Run anything marked "unverified" elsewhere. |
 

@@ -10,7 +10,7 @@ For a full app, recommend one database with a reason taken from this project, na
 |---|---|
 | **PostgreSQL** (default) | Linked records, accounts and roles, reports and totals, audit history, rules that must never be broken |
 | **MySQL / MariaDB** | Same kind of data, when the user's host or team already uses it |
-| **MongoDB** | Documents with varied shapes, few links between them; a common choice with Express |
+| **MongoDB** | Documents with varied shapes, few links between them; the usual choice in MERN |
 | **SQLite** | One small server or a local tool, few people writing at once |
 
 Say which of them can really be tested in this workspace. If the user has not chosen, ask again; never choose for them.

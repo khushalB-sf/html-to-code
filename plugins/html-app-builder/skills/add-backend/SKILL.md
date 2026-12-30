@@ -10,7 +10,7 @@ Keep the screens and their behavior. Replace sample data with a real, secure ser
 Shared references are in `${CLAUDE_PLUGIN_ROOT}/references/`; if that path does not resolve, use `../../references/` relative to this file. Read `feature-method.md`, `decisions.md`, `database.md`, `team.md`, `architecture.md`, `build-loop.md`, `qa.md`, `production-ready.md` and `usage-tracking.md`.
 
 1. **Understand the project.** If it is missing, ask for it and stop. Run `preflight.py`, the existing checks (baseline) and list every data interface the screens use, with its sample data and rules. A backend is always "large": use two or three `code-explorer` agents.
-2. **Ask the four decisions** in `decisions.md`. Stop until they are answered. The scope is now full: record it with `config scope full "their words"`, which replaces an earlier screens-only answer.
+2. **Ask the four decisions** in `decisions.md`. Stop until they are answered.
 3. **Find the flaws.** List what is unsafe or false without a server: access checks in the browser, passwords or private data in browser files, limits that can be avoided, actions that are not recorded, and texts that promise something that does not happen. Each one becomes a task or a question.
 4. **Plan** (agent: `tech-lead`). Compare designs for the shared foundation with `code-architect` and let the user choose. Write `docs/database.md`, the API contract, and backend features in this order:
    1. Database, migrations, accounts, sessions, permissions, audit writing, error log, health check

@@ -16,20 +16,17 @@ Run `date -u +%FT%TZ` when a stage starts and ends, and save both in `docs/usage
 
 ## Tokens
 
-Actual counts come from Claude Code's session logs:
+Take a reading before the first stage, after design, after planning, and then **once per feature**, when the feature finishes. Also take one after every third QA round. The tracker prints `MEASURE` when a limit is set and a reading is due.
 
-```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/usage.py" SESSION_ID [SESSION_ID ...]
-```
+Use the `explain-usage` skill if it is listed; it returns the session's running totals. **The reading may arrive as a new message that asks for a chart. During the loop, record only its `tokens` totals, do not make the chart, then run `next` and carry on.**
 
-It prints elapsed time, active time, and input, cache write, output and cache read tokens for the main conversation, agents and advisor. A build can run over several sessions: at the start of every stage, add `$CLAUDE_CODE_SESSION_ID` to a `Sessions:` line in `docs/usage.md` if it is not there, and pass them all.
-
-Run it after design, after planning, when each feature finishes, and at the end; show its output in the final report as it is. A stage's or feature's usage is its reading minus the previous one. Record a feature's total with `usage ID TOKENS` (input + cache write + output), or `usage ID unavailable`. The counts cover the whole session, including anything else done in it; say so.
+A stage's or feature's usage is its reading minus the previous one, for input, cache write, cache read and output. Record the feature's total so far with `usage ID TOKENS`, or `usage ID unavailable`. In a new session, take a new baseline and add to the saved total.
 
 - **Limit:** at plan approval, offer a token limit per feature. If the user sets one, use `config token_limit N "their words"`. When it is passed, the loop stops and asks. The limit is checked only when a reading is taken, so a feature can go somewhat over it. If readings are unavailable, tell the user the limit cannot work.
-- Never guess tokens. If the script prints `Not available`, report that. The log format is internal to Claude Code and can change.
+- Never guess tokens. If no reading is available, write `Not available` and the reason.
+- If a reading covers more than one stage, show one combined figure and say so.
 - Show cache reads separately: they are context re-read on each step and cost much less than new tokens.
-- The number an agent reports when it finishes is its context size, not what it used. Do not add those up.
+- If it is unclear whether agents' tokens are included, say agent usage may be missing.
 
 ## Output
 

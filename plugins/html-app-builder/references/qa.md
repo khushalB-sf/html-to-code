@@ -1,13 +1,11 @@
 # QA checklist and report
 
-Read `CLAUDE.md` first; code that disagrees with it fails `architecture`. If the user declined end-to-end tests, their absence is not a failure.
-
 ## Checklist
 
 - **Functional:** every task, main flow, edge case and invalid input; unit, API integration and end-to-end tests
 - **Accessibility (WCAG 2.2 AA):** automated axe scan plus keyboard-only use, focus order and visibility, labels, headings, contrast, reduced motion
 - **Readability:** text size, line length, hierarchy, clear labels and error messages, 200% zoom
-- **Responsiveness:** 360, 768, 1024 and 1440 px; no overflow, usable touch targets. The tracker's `layout` check finds overflow, cut-off content and tiny controls; look at its screenshots in `docs/qa/screenshots/layout/` for squashed columns, overlaps and unreachable menus, which it cannot find
+- **Responsiveness:** 360, 768, 1024 and 1440 px; no overflow, usable touch targets
 - **Security:** authentication and per-record authorization, injection, XSS, CSRF, rate limits, security headers, cookie flags, data exposed in responses, dependency audit. Test only the local app.
 - **Database and API** (features with a server): every item in section 5 of `database.md`, with real requests, not only through the screens
 - **Performance:** slow queries, unnecessary re-renders, large images and bundles
@@ -15,10 +13,6 @@ Read `CLAUDE.md` first; code that disagrees with it fails `architecture`. If the
 - **Browsers:** Chromium, plus Firefox and WebKit when available
 
 Use Playwright for end-to-end tests and screenshots when it can be installed. If the project already has a test tool, keep using it.
-
-## Exact design mode
-
-If `docs/design/changes.json` has `"mode": "exact"`, contrast and control sizes copied from the original are the user's choice. A criterion whose only findings are of this kind is `pass`, with each finding listed as a Low bug whose `reason` is "kept from the original at the user's choice".
 
 ## Report
 

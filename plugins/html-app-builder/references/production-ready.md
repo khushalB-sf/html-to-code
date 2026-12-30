@@ -21,8 +21,6 @@ An app is production ready only when `loop.py production REPORT.json` prints `PA
 | `security_headers` | HTTPS, headers and CORS set |
 | `setup_instructions` | A clean copy started by following the README exactly |
 
-For a screens-only app (`scope ui`) the tracker skips the items that need a server: `access_control`, `sessions`, `rate_limits`, `input_validation`, `migrations`, `backup_restore`, `health_check`, `audit_history` and `security_headers`. A pass then reads "screens only, not a production backend". Say the same to the user.
-
 `na` is allowed only for `sessions`, `migrations`, `backup_restore` and `audit_history`, with a reason.
 
 Some things need people: a security review before real customer data is used, and a person trying the main flows. Say so in the final report.

@@ -4,7 +4,7 @@
 
 Organize code by feature, not by file type. Create only the folders a feature needs.
 
-**React (Vite).** With a backend, `client/` and `server/` as below; without one, `src/` at the root.
+**MERN**
 
 ```
 client/src/
@@ -44,20 +44,6 @@ src/
 - Move code to `shared/` only when two or more features use it. Design system atoms start there.
 - Keep route and page files thin: they compose features and hold no business logic.
 - Enforce import boundaries with a lint rule where possible.
-
-## Responsive rules
-
-Apply to the design and the built app, from 360 px up.
-
-- Every page has `<meta name="viewport" content="width=device-width, initial-scale=1">`.
-- Write the phone layout first, then add `min-width` breakpoints (768, 1024) or the project's equivalents.
-- Use `%`, `fr`, `flex-wrap`, `minmax()` and `max-width`; no fixed pixel widths on layout containers.
-- Columns stack on phones. Flex and grid children that hold long content get `min-width: 0`.
-- Sidebars and top navigation collapse into a menu that opens by touch and keyboard.
-- Wide tables become cards, or scroll inside their own `overflow-x: auto` wrapper. The page never scrolls sideways.
-- Images and video use `max-width: 100%`. Dialogs fit the screen and scroll inside.
-- Touch targets are at least 24 px (aim for 44). Nothing works by hover alone.
-- Never hide overflow to silence a layout problem, and never drop a function on small screens.
 
 ## Coding standards
 

@@ -11,8 +11,8 @@ Add one feature that looks and works like the rest of the project, and prove tha
 
 Read each file when its stage begins. They are in `${CLAUDE_PLUGIN_ROOT}/references/`; if that path does not resolve, use `../../references/` relative to this file.
 
-- `project-setup.md`, `team.md` and `usage-tracking.md`: before Step 1
-- `figma.md`, `ux-enhancement.md` and `build-loop.md`: before Step 2
+- `team.md` and `usage-tracking.md`: before Step 1
+- `figma.md` and `ux-enhancement.md`: before Step 2
 - `feature-method.md`: before Step 1
 - `architecture.md` and `database.md`: before Step 3
 - `build-loop.md` and `qa.md`: before Step 5
@@ -26,7 +26,7 @@ Read each file when its stage begins. They are in `${CLAUDE_PLUGIN_ROOT}/referen
 - **Smallest safe change.** Do not refactor, rename or upgrade unrelated code. List such ideas separately.
 - **One approval gate,** after Step 4. Silence or an unrelated reply is not a yes.
 - **One feature at a time.** If the request contains several, plan them all in Steps 2 and 3, ask once at the gate, then let the loop build them one after another.
-- Do not commit, push or deploy unless the user asks. To push, follow `shipping.md`. Never run migrations against a production database.
+- Do not commit, push or deploy unless the user asks. Never run migrations against a production database.
 
 ## Step 1: Understand the project
 
@@ -34,16 +34,13 @@ First run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py"` and tell the us
 
 1. Read `docs/design-system.md`, `docs/requirements.md`, `docs/tasks.md` and `docs/usage.md` if they exist. Where docs and code disagree, trust the code and note the difference.
 2. If the docs are missing, derive the essentials from the code: stack, structure, tokens, reusable components, data models, auth, API style and test setup. Record them in short versions of the missing docs.
-   Then, if there is no `CLAUDE.md`, write one as `project-setup.md` section 2 describes, recording the framework and patterns the code already uses. Do not ask for a framework. Follow it for everything below.
-
 3. **Take a baseline:** install, lint, type-check, build and run the existing tests. Record any failures that exist before the change. Do not fix unrelated failures unless they block the feature; report them.
 
-4. **Ask at the start** the design, Figma and end-to-end and pause questions in `project-setup.md` section 0. Ask design only if HTML was supplied; otherwise match the existing app. A feature with no backend work uses quick mode (`build-loop.md`); the user can choose the full loop at Step 4.
-5. **Explore and ask** as `feature-method.md` describes: decide the size, explore the related code, then ask the user everything unclear in one go and wait.
+4. **Explore and ask** as `feature-method.md` describes: decide the size, explore the related code, then ask the user everything unclear in one go and wait.
 
 ## Step 2: Design the feature (agent: `figma-designer`)
 
-- If `docs/design/enhanced.html` exists, add the feature's screens to it and any new parts to `components.html`, then scan and check as `figma.md` describes. Only if the user asked for Figma, update it through the connection if it can write; otherwise rebuild the plugin folder and say that running it creates a new copy of the design file.
+- If `docs/design/enhanced.html` exists, add the feature's screens to it and any new parts to `components.html`, then scan and check as `figma.md` describes. Update Figma through the connection if it can write; otherwise rebuild the plugin folder and say that running it creates a new copy of the design file.
 - Reuse existing tokens and components first. List what is reused, extended and new.
 - Define each new component by Atomic Design level, with variants, states, responsive behavior and accessibility needs.
 - If HTML was supplied, map its styles to existing tokens. Flag every value that does not fit and recommend mapping it or adding a token.
@@ -77,10 +74,6 @@ Show the stage's time and tokens, then this message, filled in:
 > Database changes: SUMMARY or none
 > Guessed rules to confirm: LIST or none
 > Who can use it: ROLES
-> Packages to add: LIST or none
-> Testing: automated, or manual validation by you?
-> Mode: quick (no backend work) or full
-> Expected size: rough, and actual usage is reported after the build
 > Do you want me to start building?
 
 Include any open question whose answer changes the build. Ask with the multiple-choice question tool if available, otherwise as a numbered list:
@@ -89,15 +82,13 @@ Include any open question whose answer changes the build. Ask with the multiple-
 2. **Change the plan first:** update the plan, then show this confirmation again
 3. **No, stop here:** keep the plan for later
 
-Make sure the end-to-end answer is recorded with `config e2e on|off "their words"` before `approve plan`. Add approved packages to `CLAUDE.md`. Write no application code until the user picks option 1.
+Write no application code until the user picks option 1.
 
 ## Step 5: Build
 
 Add the feature or features to the agentic loop in `build-loop.md` and run it. If the project has no loop yet, start one with only the new features. The loop sends bugs back to the developers and retests until the criteria are met. If the project is not organized by feature, put the new feature in its own feature folder where the framework allows, and leave existing code where it is.
 
 ## Step 6: Regression and delivery
-
-For a `MANUAL` feature, skip 1 and 2, list what was not tested, and continue from 3.
 
 1. Rerun the entire test suite and compare it with the Step 1 baseline. Any new failure is a bug from this feature: report it, fix it and test again.
 2. Retest the main flow of every feature listed under Impact.
@@ -106,10 +97,8 @@ For a `MANUAL` feature, skip 1 and 2, list what was not tested, and continue fro
    - Files added and changed
    - Setup needed: new environment variables, migrations, packages
    - The QA report, with baseline and final test results
-   - Time and tokens per stage, plus totals from `usage.py`
+   - Time and tokens per stage, with a total
    - Known limitations and everything marked `NOT RUN`
-
-Then offer to commit and to push, as `shipping.md` describes.
 
 ## Step 7: Deployment (agent: `devops-engineer`)
 

@@ -18,7 +18,7 @@ The user chooses. Offer two or three options that fit the stack, with trade-offs
 | Stack | Common options |
 |---|---|
 | Next.js | Vercel, or a Node host or container |
-| React + Express | Static hosting for the client, a Node host for the API, managed MongoDB |
+| MERN | Static hosting for the client, a Node host for the API, managed MongoDB |
 
 Use a connected hosting tool or a CLI the user has signed in to. If neither exists, prepare everything and give the user exact steps.
 

@@ -3,11 +3,8 @@
 
 Set up
   config check KIND "COMMAND"      KIND: lint types build unit integration e2e
-                                   layout (responsive-check.cjs, UI features)
   config unavailable ITEM "WHY"    this environment cannot run that check
-  config e2e on|off "USER WORDS"   did the user want end-to-end tests?
   config token_limit N "USER WORDS"
-  config pause on|off "USER WORDS"         stop after each finished feature
   config scope full|ui "USER WORDS"        full app, or screens only
   config database NAME|none "USER WORDS"   the database the user chose
   config hosting NAME|none "USER WORDS"    or undecided
@@ -16,16 +13,11 @@ Set up
   init SPEC...  |  add SPEC...     SPEC is ID:Name@deps#ui,api  (or #none)
 Run
   next | status | summary
-  proceed "USER WORDS"             continue after a pause
   done STAGE                       design, backend, frontend, tests, fix
   done fix --no-code "WHY"         only if nothing needed changing
   qa REPORT.json                   runs the checks, then judges the report
   recheck                          reruns the checks after a test-only fix
   usage ID TOKENS|unavailable      total for that feature so far
-Manual validation (the developer's choice, never the agent's)
-  config testing manual|auto "USER WORDS"   default for features added later
-  skip-tests ID "USER WORDS"       no automated tests or QA for this feature
-  validate "USER WORDS"            developer checked it; runs lint, types, build
   production REPORT.json           final production gate
 Exceptions (USER WORDS = what the user actually wrote)
   block ID "WHY" | unblock ID "USER WORDS" | accept ID "USER WORDS"
@@ -33,9 +25,6 @@ Exceptions (USER WORDS = what the user actually wrote)
   close ID BUG EVIDENCE TEST       a Low bug fixed after its feature passed
 Checkpoints (never touch the user's branch or staging area)
   checkpoints | restore N
-
-Finished features are also committed to the local branch loop-review and shown
-in ../<repository>-preview. Both are held while any feature is half-built.
 
 State: docs/loop-state.json under the current folder.
 """
@@ -50,9 +39,8 @@ import tempfile
 import time
 
 STATE = os.path.join("docs", "loop-state.json")
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGES = ["design", "backend", "frontend", "tests", "qa"]
-AUTO = ["lint", "types", "build", "unit", "integration", "e2e", "layout"]
+AUTO = ["lint", "types", "build", "unit", "integration", "e2e"]
 TESTS = ["unit", "integration", "e2e"]
 UI_ONLY = ["accessibility", "readability", "responsive", "visual"]
 MANUAL = ["tasks_done", "architecture", "functional", "security",
@@ -63,13 +51,9 @@ PRODUCTION = ["access_control", "sessions", "rate_limits", "input_validation",
               "audit_history", "performance_targets", "dependency_audit",
               "secrets", "security_headers", "setup_instructions"]
 PRODUCTION_NA = {"sessions", "migrations", "backup_restore", "audit_history"}
-# Items that need a server. A screens-only app has none, so they are skipped.
-SERVER_ONLY = {"access_control", "sessions", "rate_limits", "input_validation",
-               "migrations", "backup_restore", "health_check", "audit_history",
-               "security_headers"}
 SEV = ["Low", "Medium", "High", "Critical"]
 RETHINK_AT, BLOCK_AT, MAX_ROUNDS = 3, 5, 10
-FINISHED = ("DONE", "UNVERIFIED", "ACCEPTED", "MANUAL")
+FINISHED = ("DONE", "UNVERIFIED", "ACCEPTED")
 TIMEOUT = int(os.environ.get("LOOP_CHECK_TIMEOUT", "900"))
 
 
@@ -149,26 +133,18 @@ def git(*a, env=None, ok=True):
     return p.stdout
 
 
-def commit_now(label, parent=None):
-    """Commit this folder's files without touching the user's index. With a
-    parent, files outside this folder are kept as the parent has them."""
+def commit_now(label):
     ident = {k: v for w in ("AUTHOR", "COMMITTER") for k, v in (
         (f"GIT_{w}_NAME", "feature-loop"),
         (f"GIT_{w}_EMAIL", "loop@localhost"))}
     with tempfile.TemporaryDirectory() as d:
         env = {"GIT_INDEX_FILE": os.path.join(d, "index"), **ident}
-        if parent:
-            git("read-tree", parent, env=env)
         git("add", "-A", "--", ".",
             ":(exclude,glob)**/node_modules/**", ":(exclude,glob)**/.env",
             ":(exclude,glob)**/.env.local", ":(exclude,glob)**/.env.*.local",
-            ":(exclude,glob)**/.env.production",
-            ":(exclude,glob)**/.env.development",
-            ":(exclude,glob)**/.env.staging", env=env)
+            ":(exclude,glob)**/.env.production", env=env)
         tree = git("write-tree", env=env).decode().strip()
-        up = ["-p", parent] if parent else []
-        return git("commit-tree", tree, *up, "-m", label,
-                   env=env).decode().strip()
+        return git("commit-tree", tree, "-m", label, env=env).decode().strip()
 
 
 def checkpoint(s, label):
@@ -213,72 +189,6 @@ def restore(s, n):
                     env=env)
     print(f"Restored code to checkpoint {n} ({hit[0]['label']}). docs/ was"
           f" kept. Undo with: restore {len(s['checkpoints'])}")
-
-
-# ---------- review branch and preview folder ----------
-REVIEW = "refs/heads/loop-review"
-
-
-def finished(s):
-    return [f["id"] for f in s["features"] if f["status"] in FINISHED]
-
-
-def rev(name):
-    return git("rev-parse", "-q", "--verify", name, ok=False).decode().strip()
-
-
-def publish(s, label=None):
-    """Put finished work on loop-review. A problem here never fails the loop."""
-    r = s.setdefault("review", {"commit": "", "features": [], "preview": ""})
-    new = [i for i in finished(s) if i not in r["features"]]
-    if not (new or label):
-        return
-    half = [f["id"] for f in s["features"]
-            if f["status"] not in FINISHED and f["stage"] != "design"]
-    if half:
-        print("REVIEW BRANCH HELD: half-built feature(s) " + ", ".join(half)
-              + ". It catches up once they are finished or accepted.")
-        return
-    try:
-        tip = rev(REVIEW)
-        if tip and tip != r["commit"]:
-            print("REVIEW BRANCH SKIPPED: loop-review has commits this loop did"
-                  " not make. Rename or delete it.")
-            return
-        if f"branch {REVIEW}\n" in git("worktree", "list",
-                                       "--porcelain").decode():
-            print("REVIEW BRANCH SKIPPED: loop-review is checked out. Switch"
-                  " to another branch.")
-            return
-        parent = tip or r["commit"] or rev("HEAD")
-        c = commit_now(label or "finished feature " + ", ".join(new), parent)
-        if new or rev(c + "^{tree}") != rev(parent + "^{tree}"):
-            git("update-ref", REVIEW, c, tip)
-            r["commit"] = c
-        r["features"] = finished(s)
-        preview(r)
-    except SystemExit as e:
-        print(f"REVIEW BRANCH NOT UPDATED: {e}")
-
-
-def preview(r):
-    top = git("rev-parse", "--show-toplevel").decode().strip()
-    path = top + "-preview"
-    if not os.path.exists(path):
-        git("worktree", "add", "-f", "--detach", path, r["commit"])
-        r["preview"] = path
-    elif r["preview"] != path:
-        print(f"PREVIEW NOT REFRESHED: {path} was not made by this loop."
-              " loop-review is up to date.")
-        return
-    else:  # git keeps local edits, and refuses to overwrite changed files
-        try:
-            git("-C", path, "checkout", "-q", "--detach", r["commit"])
-        except SystemExit as e:
-            print(f"PREVIEW NOT REFRESHED: {e}\nloop-review is up to date.")
-            return
-    here = git("rev-parse", "--show-prefix").decode().strip()
-    print(f"PREVIEW: {os.path.join(path, here)} (branch loop-review)")
 
 
 # ---------- plan ----------
@@ -345,9 +255,6 @@ def approve_plan(s, text):
         e = "docs/design/enhanced.html"
         if os.path.exists(e) and os.path.getmtime(e) > os.path.getmtime(c):
             fail("the design changed after the design check. Run it again.")
-    if s.get("testing") != "manual" and not s.get("e2e"):
-        fail("ask the user whether they want end-to-end tests."
-             " Then: config e2e on|off \"...\"")
     coverage()
     approve(s, "plan", text)
     s["plan_ok"] = True
@@ -378,8 +285,7 @@ def parse(s, specs):
                     "round": 0, "max_rounds": MAX_ROUNDS,
                     "max_fails": BLOCK_AT, "bugs": {}, "criteria_fails": {},
                     "open": [], "unverified": {}, "tokens": None,
-                    "measure": False, "note": "",
-                    "manual": s.get("testing") == "manual"})
+                    "measure": False, "note": ""})
     return out
 
 
@@ -399,11 +305,9 @@ def start(s, specs, first):
             f["api"] for f in s["features"] + new):
         fail("the user wants a full app, but no feature is marked #api")
     every = s["features"] + new
-    tested = [f for f in every
-              if not f.get("manual") and f["status"] not in FINISHED]
-    for k in ["lint", "build"] + (["unit"] if tested else []) \
-            + (["integration"] if any(f["api"] for f in tested) else []) \
-            + (ui_checks(s) if any(f["ui"] for f in tested) else []):
+    for k in ["lint", "build", "unit"] \
+            + (["integration"] if any(f["api"] for f in every) else []) \
+            + (["e2e"] if any(f["ui"] for f in every) else []):
         if k not in s["checks"] and k not in s["unavailable"]:
             fail(f"no command for '{k}': config check {k} \"...\"")
     coverage({f["id"]: f for f in every})
@@ -429,11 +333,6 @@ def show_next(s):
                   f" the limit is {limit:,}. Raise the limit or stop?")
             return
     cur = next((f for f in s["features"] if f["status"] == "ACTIVE"), None)
-    if not cur and s.get("paused"):
-        print(f"ASK USER: paused after feature {', '.join(s['paused'])}. Let the"
-              " user try it, then: proceed \"...\" (to report a problem:"
-              " reopen ID \"what is wrong\")")
-        return
     if not cur:
         ok = {f["id"] for f in s["features"] if f["status"] in FINISHED}
         cur = next((f for f in s["features"] if f["status"] == "TODO"
@@ -444,9 +343,6 @@ def show_next(s):
     if cur:
         print(f"NEXT: feature {cur['id']} ({cur['name']}) ->"
               f" {cur['stage'].upper()} | QA rounds so far: {cur['round']}")
-        if cur["stage"] == "validate":
-            print("ASK USER: developer to try the feature, then report"
-                  " problems or confirm: validate \"...\"")
         if cur["stage"] == "fix":
             for i in cur["open"]:
                 hint = "  RETHINK: tech-lead must find a new approach" \
@@ -474,9 +370,6 @@ def done(s, a):
     f, stage = active(s), a[0]
     if stage == "qa":
         fail("QA is recorded with a report: qa REPORT.json")
-    if stage == "validate":
-        fail("only the developer's confirmation finishes this: validate"
-             " \"USER WORDS\"")
     if stage != f["stage"]:
         fail(f"feature {f['id']} is at {f['stage']}, not {stage}")
     if s["token_limit"] and f["measure"]:
@@ -508,8 +401,6 @@ def done(s, a):
                 fail(f"{rev} (code review before QA) is missing")
     checkpoint(s, f"feature {f['id']}: {stage}")
     f["stage"] = "qa" if stage == "fix" else STAGES[STAGES.index(stage) + 1]
-    if f.get("manual") and f["stage"] == "tests":
-        f["stage"] = "validate"
     f["stage_at"] = time.time()
     if f["stage"] == "qa" and files:
         # QA evidence must be newer than the code it proves.
@@ -531,18 +422,11 @@ def evidence(v, since, what):
                  f" {p}")
 
 
-def ui_checks(s):
-    """The user may skip end-to-end tests; the layout check always runs."""
-    return ["layout"] if s.get("e2e") == "off" else ["e2e", "layout"]
-
-
-def run_checks(s, tag, only=AUTO):
+def run_checks(s, tag):
     """Run every configured command. Returns {kind: (ok, reason)}."""
     out, best = {}, s.setdefault("test_counts", {})
     os.makedirs("docs/qa/logs", exist_ok=True)
     for kind, cmd in s["checks"].items():
-        if kind not in only or (kind == "e2e" and s.get("e2e") == "off"):
-            continue
         log = f"docs/qa/logs/{tag}-{kind}.log"
         with open(log, "wb") as fh:
             try:
@@ -550,8 +434,7 @@ def run_checks(s, tag, only=AUTO):
                                       stderr=subprocess.STDOUT,
                                       stdin=subprocess.DEVNULL,
                                       timeout=TIMEOUT,
-                                      env={**os.environ, "CI": "1",
-                                           "CLAUDE_PLUGIN_ROOT": ROOT}).returncode
+                                      env={**os.environ, "CI": "1"}).returncode
             except subprocess.TimeoutExpired:
                 code = "timeout"
         ok, why = code == 0, f"exit {code}, see {log}"
@@ -674,7 +557,7 @@ def qa(s, path):
 
     results = run_checks(s, f"{f['id']}-r{f['round'] + 1}")
     need = ["lint", "build", "unit"] + (["integration"] if f["api"] else []) \
-        + (ui_checks(s) if f["ui"] else [])
+        + (["e2e"] if f["ui"] else [])
     for k in AUTO:
         if k in results:
             if not results[k][0]:
@@ -768,40 +651,6 @@ def recheck(s):
           " round(s), the last one a recheck.")
 
 
-def skip_tests(s, fid, text):
-    f = find(s, fid)
-    if f["status"] in FINISHED:
-        fail(f"feature {fid} is already {f['status']}")
-    approve(s, f"skip automated tests for feature {fid}", text)
-    f["manual"] = True
-    if f["stage"] in ("tests", "qa", "fix"):
-        f["stage"] = "validate"
-
-
-def validate(s, text):
-    f = active(s)
-    if f["stage"] != "validate":
-        fail(f"feature {f['id']} is at {f['stage']}, not validate")
-    words(text)
-    rev = f"docs/reviews/{f['id']}.md"
-    if not nonempty(rev):
-        fail(f"{rev} (code review) is missing")
-    bad = [k for k, v in run_checks(s, f"{f['id']}-manual",
-                                    ("lint", "types", "build", "layout")).items()
-           if not v[0]]
-    if bad:
-        print("FAIL: fix " + ", ".join(bad) + ", then validate again.")
-        return
-    approve(s, f"manually validated feature {f['id']}", text)
-    checkpoint(s, f"feature {f['id']}: manually validated")
-    left = [i for i, b in f["bugs"].items() if b["status"] == "open"]
-    f.update(status="MANUAL", stage="finished", stage_at=time.time(),
-             measure=True, open=[],
-             note="manually validated, no automated tests or QA"
-             + (", open bugs: " + ", ".join(left) if left else ""))
-    print(f"PASS: feature {f['id']} is MANUAL.")
-
-
 def production(s, path):
     left = [f["id"] for f in s["features"] if f["status"] not in FINISHED]
     if left or not s["features"]:
@@ -809,13 +658,7 @@ def production(s, path):
     r = read_json(path, "the production report")
     since = max(f["stage_at"] for f in s["features"])
     problems = []
-    ui = s.get("scope") == "ui"
-    note = " (screens only, not a production backend)" if ui else ""
-    if ui:
-        print("  skipped, no server: " + ", ".join(sorted(SERVER_ONLY)))
     for c in PRODUCTION:
-        if ui and c in SERVER_ONLY:
-            continue
         v = r.get(c) if isinstance(r, dict) else None
         res = v.get("result") if isinstance(v, dict) else None
         if res == "pass":
@@ -833,15 +676,11 @@ def production(s, path):
     for f in s["features"]:
         if f["status"] == "UNVERIFIED":
             problems.append(f"feature {f['id']} {f['note']}")
-        elif f["status"] == "MANUAL":
-            problems.append(f"feature {f['id']} {f['note']}")
         elif f["status"] == "ACCEPTED":
             problems.append(f"feature {f['id']} accepted with open issues")
     s["production"] = {"ready": not problems, "problems": problems,
                        "at": now()}
-    if not problems:
-        publish(s, "production ready")
-    print("PRODUCTION GATE: PASS" + note if not problems else
+    print("PRODUCTION GATE: PASS" if not problems else
           "PRODUCTION GATE: NOT READY\n  - " + "\n  - ".join(problems))
 
 
@@ -863,13 +702,10 @@ def summary(s):
                       f" {b['reason']}")
     for c, why in s["unavailable"].items():
         print(f"- NOT CHECKED here: {c} ({why})")
-    if s.get("e2e") == "off":
-        print("- End-to-end tests SKIPPED by your choice")
     for a in s["approvals"]:
         print(f"- User decision, {a['at']}: {a['what']}: \"{a['user_words']}\"")
     p = s["production"]
-    ui = " (screens only, not a production backend)" if s.get("scope") == "ui" else ""
-    print("- Production gate: " + ("not run" if not p else "PASS" + ui if p["ready"]
+    print("- Production gate: " + ("not run" if not p else "PASS" if p["ready"]
                                    else "NOT READY: " + "; ".join(p["problems"])))
 
 
@@ -891,17 +727,6 @@ def config(s, a):
     elif len(a) == 3 and a[0] == "token_limit" and a[1].isdigit():
         s["token_limit"] = int(a[1]) or None
         approve(s, f"token limit {a[1]}", a[2])
-    elif len(a) == 3 and a[0] == "pause" and a[1] in ("on", "off"):
-        s["pause"] = a[1] == "on"
-        if not s["pause"]:
-            s["paused"] = []
-        approve(s, "pause after each feature: " + a[1], a[2])
-    elif len(a) == 3 and a[0] == "e2e" and a[1] in ("on", "off"):
-        s["e2e"] = a[1]
-        approve(s, "end-to-end tests: " + a[1], a[2])
-    elif len(a) == 3 and a[0] == "testing" and a[1] in ("manual", "auto"):
-        s["testing"] = a[1]
-        approve(s, "testing: " + a[1], a[2])
     elif len(a) == 3 and a[0] == "scope" and a[1] in ("full", "ui"):
         s["scope"] = a[1]
         approve(s, "scope: " + a[1], a[2])
@@ -921,8 +746,7 @@ def main(a):
     count = {"recheck": 0, "next": 0, "status": 0, "summary": 0, "checkpoints": 0, "qa": 1,
              "restore": 1, "production": 1, "usage": 2, "block": 2,
              "unblock": 2, "accept": 2, "reopen": 2, "approve": 2,
-             "downgrade": 4, "close": 4, "skip-tests": 2, "validate": 1,
-             "proceed": 1}
+             "downgrade": 4, "close": 4}
     if cmd in count and len(a) != count[cmd]:
         fail(f"{cmd} takes {count[cmd]} argument(s). See --help")
     s = load()
@@ -946,7 +770,6 @@ def main(a):
             fail("only a plan can be approved here")
         approve_plan(s, a[1])
         return save(s)
-    before = finished(s)
     if cmd in ("init", "add"):
         start(s, a, cmd == "init")
     elif cmd == "done":
@@ -955,15 +778,6 @@ def main(a):
         done(s, a)
     elif cmd == "qa":
         qa(s, a[0])
-    elif cmd == "proceed":
-        if not s.get("paused"):
-            fail("the loop is not paused")
-        approve(s, "continue after feature " + ", ".join(s["paused"]), a[0])
-        s["paused"] = []
-    elif cmd == "skip-tests":
-        skip_tests(s, a[0], a[1])
-    elif cmd == "validate":
-        validate(s, a[0])
     elif cmd == "recheck":
         recheck(s)
     elif cmd == "production":
@@ -1018,21 +832,13 @@ def main(a):
         for x in s["features"]:
             if x["status"] == "ACTIVE":
                 x["status"] = "TODO"
-        f.update(status="ACTIVE", stage="validate" if f.get("manual") else "qa",
-                 stage_at=time.time(),
+        f.update(status="ACTIVE", stage="qa", stage_at=time.time(),
                  note="reopened: " + words(a[1]),
                  max_rounds=max(MAX_ROUNDS, f["round"] + 5))
         s["production"] = None
-        if f["id"] in s.get("review", {}).get("features", []):
-            s["review"]["features"].remove(f["id"])  # publish again on pass
     elif cmd != "next":
         fail(f"unknown command {cmd}")
-    new = [i for i in finished(s) if i not in before]
-    if new and s.get("pause"):
-        s["paused"] = new
     show_next(s)
-    if cmd != "next" and finished(s) != before:
-        publish(s)
     save(s)
 
 
