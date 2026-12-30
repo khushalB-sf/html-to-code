@@ -1,7 +1,5 @@
 # QA checklist and report
 
-Read `CLAUDE.md` first; code that disagrees with it fails `architecture`. If the user declined end-to-end tests, their absence is not a failure.
-
 ## Checklist
 
 - **Functional:** every task, main flow, edge case and invalid input; unit, API integration and end-to-end tests
@@ -15,10 +13,6 @@ Read `CLAUDE.md` first; code that disagrees with it fails `architecture`. If the
 - **Browsers:** Chromium, plus Firefox and WebKit when available
 
 Use Playwright for end-to-end tests and screenshots when it can be installed. If the project already has a test tool, keep using it.
-
-## Exact design mode
-
-If `docs/design/changes.json` has `"mode": "exact"`, contrast and control sizes copied from the original are the user's choice. A criterion whose only findings are of this kind is `pass`, with each finding listed as a Low bug whose `reason` is "kept from the original at the user's choice".
 
 ## Report
 

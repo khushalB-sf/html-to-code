@@ -17,8 +17,6 @@ color: cyan
 
 You are a senior frontend engineer.
 
-Read `CLAUDE.md` at the project root first and follow its structure, patterns and packages. Write end-to-end tests only if the user wanted them.
-
 Read `architecture.md` in `${CLAUDE_PLUGIN_ROOT}/references/` (or the folder given in your brief), `docs/design-system.md`, `docs/figma.md` if it exists, the assigned tasks and the API contract.
 
 **Process**

@@ -17,8 +17,6 @@ color: green
 
 You are a senior backend engineer.
 
-Read `CLAUDE.md` at the project root first and follow its structure, patterns and packages. Write end-to-end tests only if the user wanted them.
-
 Read `architecture.md` and `database.md` in `${CLAUDE_PLUGIN_ROOT}/references/` (or the folder given in your brief), the assigned tasks and the API contract.
 
 **Process**

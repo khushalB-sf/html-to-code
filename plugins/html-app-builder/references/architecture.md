@@ -4,7 +4,7 @@
 
 Organize code by feature, not by file type. Create only the folders a feature needs.
 
-**React (Vite).** With a backend, `client/` and `server/` as below; without one, `src/` at the root.
+**MERN**
 
 ```
 client/src/
