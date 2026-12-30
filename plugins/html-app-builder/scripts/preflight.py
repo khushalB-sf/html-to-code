@@ -4,6 +4,7 @@ import glob
 import os
 import shutil
 import subprocess
+import sys
 
 
 def run(*cmd, t=20):
@@ -27,12 +28,19 @@ for n in ("mongod", "postgres"):
     p = shutil.which(n)
     row(n + " installed", bool(p), p or "needs an npm package, Docker or a"
                                         " hosted test database")
+# Playwright keeps its browsers in a different folder on each system.
 home = os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or os.path.expanduser(
-    "~/.cache/ms-playwright")
+    {"darwin": "~/Library/Caches/ms-playwright",
+     "win32": "~/AppData/Local/ms-playwright"}.get(sys.platform,
+                                                  "~/.cache/ms-playwright"))
+# Keep in step with the browsers that design-scan.cjs can launch.
+chrome = [os.environ.get("CHROME_PATH"), "/opt/pw-browsers/chromium",
+          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+          shutil.which("google-chrome"), shutil.which("chromium")]
 for b in ("chromium", "firefox", "webkit"):
-    hit = glob.glob(os.path.join(home, b + "*")) or (
-        b == "chromium" and [x for x in (shutil.which("google-chrome"),
-                                         shutil.which("chromium")) if x])
+    hit = glob.glob(os.path.join(home, b + "*"))
+    if b == "chromium":
+        hit += [x for x in chrome if x and os.path.exists(x)]
     row("Browser: " + b, bool(hit), hit[0] if hit else "not found")
 free = shutil.disk_usage(".").free / 1e9
 row("Disk space", free > 3, f"{free:.0f} GB free")
