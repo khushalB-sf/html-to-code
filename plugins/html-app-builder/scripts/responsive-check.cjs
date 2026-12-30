@@ -36,6 +36,9 @@ function inspect(width) {
     const control = e.matches('button,a[href],input:not([type=hidden]),select,textarea,[role=button],[role=tab]');
     const content = control || e.matches('img,video') || [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim());
     if (!content) continue;
+    let srOnly = false; // inside a 1px clipped box: hidden on purpose, for screen readers only
+    for (let p = e; p && !srOnly; p = p.parentElement) { const b = p.getBoundingClientRect(); srOnly = b.width <= 1 && b.height <= 1 && /hidden|clip/.test(getComputedStyle(p).overflow); }
+    if (srOnly) continue;
     if (width <= 768 && control && (r.width < 24 || r.height < 24) && !(e.tagName === 'A' && s.display === 'inline') && !(/^(checkbox|radio)$/.test(e.type) && (s.appearance !== 'none' || [...e.labels].some(l => l.getBoundingClientRect().height >= 24)))) out.push(`control under 24px: ${name(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     if (r.right <= 0 || r.left >= width) continue; // closed off-screen menus
     if (s.textOverflow === 'ellipsis') continue;

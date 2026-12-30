@@ -10,6 +10,8 @@
 | Testing and fixing (per feature) | Every QA and FIX round | Same, plus Step 6 |
 | Deployment | Phase 4 | Step 7 |
 
+`html-to-code` has two stages: Designing (enhance only) and Converting.
+
 ## Time
 
 Run `date -u +%FT%TZ` when a stage starts and ends, and save both in `docs/usage.md`. Also save the time whenever work stops to wait for the user and when it resumes. Report active time with waiting time removed. Never estimate time from memory.

@@ -7,7 +7,7 @@ An AI product team that takes an HTML template from design to deployment, and ad
 | Skill | Use it for | Example |
 |---|---|---|
 | `build-app` | The whole process | "Build an app from this HTML file" |
-| `html-to-code` | HTML to React or Next.js code only | "Convert this HTML to code" |
+| `html-to-code` | HTML to React or Next.js code, with its design system and components at `/design-system` | "Convert this HTML to code" |
 | `design-figma` | Design only | "Create a Figma design from this HTML" |
 | `run-loop` | Building, testing and fixing all approved features automatically, or resuming | "Continue the agentic loop" |
 | `add-backend` | Giving a screens-only app a real server and database | "Add a database to this app" |

@@ -1,7 +1,7 @@
 # Limitations
 
 What HTML App Builder cannot do, or cannot guarantee, and what to do about it.
-Applies to version 0.12.2. Last updated: 30 December 2026.
+Applies to version 0.14.0. Last updated: 30 December 2026.
 
 ## Not proven yet
 
@@ -58,6 +58,15 @@ Applies to version 0.12.2. Last updated: 30 December 2026.
 | Only real users can prove that the design is better. | Run the usability test with about five people. |
 | Business rules are not in the HTML. | Answer the design questions. |
 | It cannot open a file on your computer unless the computer is linked. | Attach the file. |
+
+## HTML to code design system
+
+| Limitation | What to do |
+|---|---|
+| It has been run end to end once, on one dashboard with Next.js. | Check `/design-system` after each conversion. |
+| Token counts cover the whole session, including other work done in it. | Use a new session for each conversion. |
+| Much of the library is derived when the HTML is small. | Read the labels, and correct the values you care about. |
+| Logo, Navigation, Cards and Illustrations were not compared with the Figma template. | Send screenshots of those pages to tighten them. |
 
 ## Technology
 

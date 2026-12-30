@@ -21,6 +21,7 @@ src/
   lib/                    shared helpers
 ```
 
+- `/design-system` shows the tokens and every shared component; see `design-system.md`.
 - Pages compose features and shared components, with no business logic.
 - A feature does not import another feature; compose them in the page.
 - `components/` and `lib/` never import from `features/`. Code moves there when two or more features use it.
