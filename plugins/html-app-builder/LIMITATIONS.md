@@ -1,7 +1,7 @@
 # Limitations
 
 What HTML App Builder cannot do, or cannot guarantee, and what to do about it.
-Applies to version 0.12.1. Last updated: 30 December 2026.
+Applies to version 0.12.2. Last updated: 30 December 2026.
 
 ## Not proven yet
 
