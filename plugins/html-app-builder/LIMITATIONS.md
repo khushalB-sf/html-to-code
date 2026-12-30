@@ -1,7 +1,7 @@
 # Limitations
 
 What HTML App Builder cannot do, or cannot guarantee, and what to do about it.
-Applies to version 0.11.0. Last updated: 30 December 2026.
+Applies to version 0.8.0. Last updated: 28 December 2026.
 
 ## Not proven yet
 
@@ -52,7 +52,6 @@ Applies to version 0.11.0. Last updated: 30 December 2026.
 | Your Figma plan's limits still apply: number of pages and light/dark modes. | The plugin adapts and tells you what it did. |
 | Fonts missing from Figma are replaced. | Install brand fonts first. |
 | Images, gradients and CSS decorations are simplified in Figma. | Use `enhanced.html` as the exact reference. |
-| With a folder of HTML pages, each file counts as one page. Only links and screens are followed, not data passed between pages (query strings, browser storage). | Tell the agent what one page passes to another. |
 | Hover menus, dragging, right-click menus and shortcuts are not found automatically. | Tell the agent about them. |
 | Automated checks find only some accessibility problems. | Test with a keyboard and a screen reader. |
 | Only real users can prove that the design is better. | Run the usability test with about five people. |

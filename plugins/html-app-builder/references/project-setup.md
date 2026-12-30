@@ -1,25 +1,8 @@
-# Project setup: questions, framework, CLAUDE.md, standards, packages
+# Project setup: framework, CLAUDE.md, standards, packages
 
-## 0. Ask at the start, together
+## 1. Framework (first question of a new app)
 
-Before any work, ask these in one go and wait. Skip any the request already answers.
-
-| Question | Options (default first) | Record |
-|---|---|---|
-| Framework (new app only) | React (Vite) or Next.js (App Router) | `CLAUDE.md` |
-| Scope (new app only) | Full app; screens only with sample data | `config scope full\|ui "their words"` |
-| Design | Match the HTML exactly; improve the UX | `mode` in `docs/design/changes.json` (`exact` or `improve`), and `CLAUDE.md` |
-| Figma | No; yes | `CLAUDE.md` |
-| End-to-end tests | Yes; no | `config e2e on\|off "their words"` |
-| Pause after each module | No; yes, so you can try each page before the next | `config pause on\|off "their words"` |
-
-For screens only, also run `config database none`, `config hosting none` and `config signin none` with the same words. Do not ask about them. For a full app they are asked during planning, as `decisions.md` describes.
-
-The user still approves the design and the plan.
-
-## 1. Framework
-
-For the framework question:
+Before anything else, ask which to build in, unless the request already names one:
 
 | | React (Vite) | Next.js (App Router) |
 |---|---|---|
@@ -74,4 +57,4 @@ CSS with design tokens. Use Tailwind or MUI only if the request names it or the 
 
 ## 6. End-to-end tests
 
-Asked once, in the questions at the start. Off skips only those tests: unit tests, code review, QA and the layout check still run, and the final report says they were skipped by the user's choice.
+At plan approval, ask once: "Do you want end-to-end tests?" Record the answer with `config e2e on|off "their words"`. Off skips only those tests: unit tests, code review, QA and the layout check still run, and the final report says they were skipped by the user's choice. Do not ask when the user chose manual testing.

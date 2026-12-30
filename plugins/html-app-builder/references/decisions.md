@@ -1,6 +1,6 @@
 # Decisions the user must make before planning
 
-Settle all four, every time, before a new app is planned or an existing app gets its first server. Scope is already asked at the start (`project-setup.md` section 0); for screens only, the other three are not asked. Never assume an answer from the wording of the request. The tracker refuses to approve a plan while one is missing.
+Ask all four, every time, before a new app is planned or an existing app gets its first server. Never assume an answer from the wording of the request. The tracker refuses to approve a plan while one is missing.
 
 Ask them together with the multiple-choice question tool if available (otherwise a numbered list), after one short message with your recommendations and reasons. Put the recommended option first and mark it. Look up versions, prices and limits before quoting them. Say what can really be tested in this workspace.
 

@@ -16,10 +16,6 @@ Read `CLAUDE.md` first; code that disagrees with it fails `architecture`. If the
 
 Use Playwright for end-to-end tests and screenshots when it can be installed. If the project already has a test tool, keep using it.
 
-## Exact design mode
-
-If `docs/design/changes.json` has `"mode": "exact"`, contrast and control sizes copied from the original are the user's choice. A criterion whose only findings are of this kind is `pass`, with each finding listed as a Low bug whose `reason` is "kept from the original at the user's choice".
-
 ## Report
 
 Write `docs/qa/module-N-name.md`, with screenshots in `docs/qa/screenshots/`. Start with a summary: checks passed, failed and not run; bugs by severity; final verdict. Then one entry per bug:

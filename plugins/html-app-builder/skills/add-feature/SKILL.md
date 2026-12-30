@@ -12,7 +12,7 @@ Add one feature that looks and works like the rest of the project, and prove tha
 Read each file when its stage begins. They are in `${CLAUDE_PLUGIN_ROOT}/references/`; if that path does not resolve, use `../../references/` relative to this file.
 
 - `project-setup.md`, `team.md` and `usage-tracking.md`: before Step 1
-- `figma.md`, `ux-enhancement.md` and `build-loop.md`: before Step 2
+- `figma.md` and `ux-enhancement.md`: before Step 2
 - `feature-method.md`: before Step 1
 - `architecture.md` and `database.md`: before Step 3
 - `build-loop.md` and `qa.md`: before Step 5
@@ -38,12 +38,11 @@ First run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py"` and tell the us
 
 3. **Take a baseline:** install, lint, type-check, build and run the existing tests. Record any failures that exist before the change. Do not fix unrelated failures unless they block the feature; report them.
 
-4. **Ask at the start** the design, Figma and end-to-end and pause questions in `project-setup.md` section 0. Ask design only if HTML was supplied; otherwise match the existing app. A feature with no backend work uses quick mode (`build-loop.md`); the user can choose the full loop at Step 4.
-5. **Explore and ask** as `feature-method.md` describes: decide the size, explore the related code, then ask the user everything unclear in one go and wait.
+4. **Explore and ask** as `feature-method.md` describes: decide the size, explore the related code, then ask the user everything unclear in one go and wait.
 
 ## Step 2: Design the feature (agent: `figma-designer`)
 
-- If `docs/design/enhanced.html` exists, add the feature's screens to it and any new parts to `components.html`, then scan and check as `figma.md` describes. Only if the user asked for Figma, update it through the connection if it can write; otherwise rebuild the plugin folder and say that running it creates a new copy of the design file.
+- If `docs/design/enhanced.html` exists, add the feature's screens to it and any new parts to `components.html`, then scan and check as `figma.md` describes. Update Figma through the connection if it can write; otherwise rebuild the plugin folder and say that running it creates a new copy of the design file.
 - Reuse existing tokens and components first. List what is reused, extended and new.
 - Define each new component by Atomic Design level, with variants, states, responsive behavior and accessibility needs.
 - If HTML was supplied, map its styles to existing tokens. Flag every value that does not fit and recommend mapping it or adding a token.
@@ -79,8 +78,7 @@ Show the stage's time and tokens, then this message, filled in:
 > Who can use it: ROLES
 > Packages to add: LIST or none
 > Testing: automated, or manual validation by you?
-> Mode: quick (no backend work) or full
-> Expected size: rough, and actual usage is reported after the build
+> End-to-end tests: do you want them?
 > Do you want me to start building?
 
 Include any open question whose answer changes the build. Ask with the multiple-choice question tool if available, otherwise as a numbered list:
@@ -89,7 +87,7 @@ Include any open question whose answer changes the build. Ask with the multiple-
 2. **Change the plan first:** update the plan, then show this confirmation again
 3. **No, stop here:** keep the plan for later
 
-Make sure the end-to-end answer is recorded with `config e2e on|off "their words"` before `approve plan`. Add approved packages to `CLAUDE.md`. Write no application code until the user picks option 1.
+Record the end-to-end answer with `config e2e on|off "their words"` before `approve plan`. Add approved packages to `CLAUDE.md`. Write no application code until the user picks option 1.
 
 ## Step 5: Build
 
@@ -109,7 +107,7 @@ For a `MANUAL` feature, skip 1 and 2, list what was not tested, and continue fro
    - Time and tokens per stage, plus totals from `usage.py`
    - Known limitations and everything marked `NOT RUN`
 
-Then offer to commit and to push, as `shipping.md` describes.
+Then offer to push and open a pull request, as `shipping.md` describes.
 
 ## Step 7: Deployment (agent: `devops-engineer`)
 

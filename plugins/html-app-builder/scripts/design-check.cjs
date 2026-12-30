@@ -12,17 +12,8 @@ for (const [n, s, h] of [['original', o], ['enhanced', e, 'enhanced.html'], ['co
   if (!s) fail.push(`${n}: not scanned`);
   else if (h && fs.existsSync(path.join(dir, h)) && fs.statSync(path.join(dir, h)).mtimeMs > fs.statSync(path.join(dir, n, 'scan.json')).mtimeMs) fail.push(`${n}: changed after its scan`);
 }
-// "Match exactly": contrast and control sizes the original already has are kept and only suggested.
-const exact = changes.mode === 'exact', had = (o && o.problems) || { contrast: [], small_targets: [] };
 const problems = (n, s) => {
-  const p = { ...s.problems };
-  if (exact) {
-    const keep = (kind, same, show) => { const old = p[kind].filter(x => had[kind].some(y => same(x, y))); if (old.length) look.push(`${n}: kept from the original, suggest a fix: ` + list(old, show)); p[kind] = p[kind].filter(x => !old.includes(x)); };
-    const before = p.contrast.length;
-    keep('contrast', (x, y) => x.fg === y.fg && x.bg === y.bg, x => `${x.fg} on ${x.bg} is ${x.ratio}`);
-    keep('small_targets', (x, y) => x.control === y.control, x => `${x.control} ${x.size}`);
-    if (before && !p.contrast.length) p.accessibility = p.accessibility.filter(x => x.id !== 'color-contrast');
-  }
+  const p = s.problems;
   if (p.contrast.length) fail.push(`${n}: low contrast: ` + list(p.contrast, x => `${x.fg} on ${x.bg} is ${x.ratio}, needs ${x.need} ("${x.example}")`));
   const hard = p.accessibility.filter(x => x.id !== 'color-contrast' || !p.contrast.length); if (hard.length) fail.push(`${n}: accessibility: ` + list(hard, x => `${x.help} (${x.where[0]})`));
   if (p.overflow.length) fail.push(`${n}: does not fit: ` + list(p.overflow, x => `${x.state} at ${x.width}px, ${x.problem}`));
@@ -65,7 +56,7 @@ if (c) {
   for (const [n, p] of lib) if (/^(button|icon ?button|input|text ?field|select|checkbox|radio|switch|toggle|tab|link)$/i.test(n)) { const t = [...p].join(',').toLowerCase(), m = ['hover', 'focus', 'disabled'].filter(s => !t.includes(s)); if (m.length) fail.push(`component ${n}: missing states ${m.join(', ')}`); }
   problems('components', c);
 }
-if (!exact && !(changes.improvements || []).length) fail.push('changes.json: no improvements recorded');
+if (!(changes.improvements || []).length) fail.push('changes.json: no improvements recorded');
 fs.writeFileSync(path.join(dir, 'check.json'), JSON.stringify({ pass: !fail.length, at: new Date().toISOString(), fail, look_at: look }, null, 1));
 console.log(fail.length ? 'DESIGN CHECK: NOT READY\n  - ' + fail.join('\n  - ') : 'DESIGN CHECK: PASS'); if (look.length) console.log('Look at by hand:\n  - ' + look.join('\n  - '));
 process.exit(fail.length ? 1 : 0);

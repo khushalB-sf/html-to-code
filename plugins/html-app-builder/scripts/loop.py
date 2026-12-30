@@ -7,7 +7,6 @@ Set up
   config unavailable ITEM "WHY"    this environment cannot run that check
   config e2e on|off "USER WORDS"   did the user want end-to-end tests?
   config token_limit N "USER WORDS"
-  config pause on|off "USER WORDS"         stop after each finished feature
   config scope full|ui "USER WORDS"        full app, or screens only
   config database NAME|none "USER WORDS"   the database the user chose
   config hosting NAME|none "USER WORDS"    or undecided
@@ -16,7 +15,6 @@ Set up
   init SPEC...  |  add SPEC...     SPEC is ID:Name@deps#ui,api  (or #none)
 Run
   next | status | summary
-  proceed "USER WORDS"             continue after a pause
   done STAGE                       design, backend, frontend, tests, fix
   done fix --no-code "WHY"         only if nothing needed changing
   qa REPORT.json                   runs the checks, then judges the report
@@ -63,10 +61,6 @@ PRODUCTION = ["access_control", "sessions", "rate_limits", "input_validation",
               "audit_history", "performance_targets", "dependency_audit",
               "secrets", "security_headers", "setup_instructions"]
 PRODUCTION_NA = {"sessions", "migrations", "backup_restore", "audit_history"}
-# Items that need a server. A screens-only app has none, so they are skipped.
-SERVER_ONLY = {"access_control", "sessions", "rate_limits", "input_validation",
-               "migrations", "backup_restore", "health_check", "audit_history",
-               "security_headers"}
 SEV = ["Low", "Medium", "High", "Critical"]
 RETHINK_AT, BLOCK_AT, MAX_ROUNDS = 3, 5, 10
 FINISHED = ("DONE", "UNVERIFIED", "ACCEPTED", "MANUAL")
@@ -429,11 +423,6 @@ def show_next(s):
                   f" the limit is {limit:,}. Raise the limit or stop?")
             return
     cur = next((f for f in s["features"] if f["status"] == "ACTIVE"), None)
-    if not cur and s.get("paused"):
-        print(f"ASK USER: paused after feature {', '.join(s['paused'])}. Let the"
-              " user try it, then: proceed \"...\" (to report a problem:"
-              " reopen ID \"what is wrong\")")
-        return
     if not cur:
         ok = {f["id"] for f in s["features"] if f["status"] in FINISHED}
         cur = next((f for f in s["features"] if f["status"] == "TODO"
@@ -809,13 +798,7 @@ def production(s, path):
     r = read_json(path, "the production report")
     since = max(f["stage_at"] for f in s["features"])
     problems = []
-    ui = s.get("scope") == "ui"
-    note = " (screens only, not a production backend)" if ui else ""
-    if ui:
-        print("  skipped, no server: " + ", ".join(sorted(SERVER_ONLY)))
     for c in PRODUCTION:
-        if ui and c in SERVER_ONLY:
-            continue
         v = r.get(c) if isinstance(r, dict) else None
         res = v.get("result") if isinstance(v, dict) else None
         if res == "pass":
@@ -841,7 +824,7 @@ def production(s, path):
                        "at": now()}
     if not problems:
         publish(s, "production ready")
-    print("PRODUCTION GATE: PASS" + note if not problems else
+    print("PRODUCTION GATE: PASS" if not problems else
           "PRODUCTION GATE: NOT READY\n  - " + "\n  - ".join(problems))
 
 
@@ -868,8 +851,7 @@ def summary(s):
     for a in s["approvals"]:
         print(f"- User decision, {a['at']}: {a['what']}: \"{a['user_words']}\"")
     p = s["production"]
-    ui = " (screens only, not a production backend)" if s.get("scope") == "ui" else ""
-    print("- Production gate: " + ("not run" if not p else "PASS" + ui if p["ready"]
+    print("- Production gate: " + ("not run" if not p else "PASS" if p["ready"]
                                    else "NOT READY: " + "; ".join(p["problems"])))
 
 
@@ -891,11 +873,6 @@ def config(s, a):
     elif len(a) == 3 and a[0] == "token_limit" and a[1].isdigit():
         s["token_limit"] = int(a[1]) or None
         approve(s, f"token limit {a[1]}", a[2])
-    elif len(a) == 3 and a[0] == "pause" and a[1] in ("on", "off"):
-        s["pause"] = a[1] == "on"
-        if not s["pause"]:
-            s["paused"] = []
-        approve(s, "pause after each feature: " + a[1], a[2])
     elif len(a) == 3 and a[0] == "e2e" and a[1] in ("on", "off"):
         s["e2e"] = a[1]
         approve(s, "end-to-end tests: " + a[1], a[2])
@@ -921,8 +898,7 @@ def main(a):
     count = {"recheck": 0, "next": 0, "status": 0, "summary": 0, "checkpoints": 0, "qa": 1,
              "restore": 1, "production": 1, "usage": 2, "block": 2,
              "unblock": 2, "accept": 2, "reopen": 2, "approve": 2,
-             "downgrade": 4, "close": 4, "skip-tests": 2, "validate": 1,
-             "proceed": 1}
+             "downgrade": 4, "close": 4, "skip-tests": 2, "validate": 1}
     if cmd in count and len(a) != count[cmd]:
         fail(f"{cmd} takes {count[cmd]} argument(s). See --help")
     s = load()
@@ -955,11 +931,6 @@ def main(a):
         done(s, a)
     elif cmd == "qa":
         qa(s, a[0])
-    elif cmd == "proceed":
-        if not s.get("paused"):
-            fail("the loop is not paused")
-        approve(s, "continue after feature " + ", ".join(s["paused"]), a[0])
-        s["paused"] = []
     elif cmd == "skip-tests":
         skip_tests(s, a[0], a[1])
     elif cmd == "validate":
@@ -1027,9 +998,6 @@ def main(a):
             s["review"]["features"].remove(f["id"])  # publish again on pass
     elif cmd != "next":
         fail(f"unknown command {cmd}")
-    new = [i for i in finished(s) if i not in before]
-    if new and s.get("pause"):
-        s["paused"] = new
     show_next(s)
     if cmd != "next" and finished(s) != before:
         publish(s)
