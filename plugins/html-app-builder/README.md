@@ -54,16 +54,18 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[HTML input] --> B{Framework, design, destination} --> C[Check the project, write CLAUDE.md]
+    A[HTML input] --> B{Framework, design, destination, responsive?, dark theme?, QA?} --> C[Check the project, write CLAUDE.md]
     C --> D{Exact or enhance?}
-    D -- enhance --> E[figma-designer: new design with dark theme] --> F{Approve design}
+    D -- enhance --> E[figma-designer: new design] --> F{Approve design}
     F -- changes --> E
     D -- exact --> G
-    F -- approved --> G[html-to-react-converter: pages, components, /design-system, dark theme]
-    G --> H[Verify: lint, types, build, browser] --> I[Report time and tokens in docs/usage.md]
+    F -- approved --> G[html-to-react-converter: pages, components, /design-system]
+    G --> H[Verify: lint, types, build, browser] --> P[Dev server: view the site] --> Q{QA wanted?}
+    Q -- yes --> R[Test, report, fix, retest: up to 3 rounds] --> I
+    Q -- no --> I[Report time and tokens in docs/usage.md]
 ```
 
-Exact keeps the light look as it is. Every design system section is built, and each item is labelled **from HTML** or **derived**.
+Mobile responsiveness, a dark theme and QA are each asked for and only done on a yes. QA writes `docs/qa/report.html` with severities and screenshots. Exact keeps the light look as it is. Every design system section is built, and each item is labelled **from HTML** or **derived**.
 
 ### `design-figma`
 

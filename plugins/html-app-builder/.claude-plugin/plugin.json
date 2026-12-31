@@ -1,6 +1,6 @@
 {
   "name": "html-app-builder",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "An AI product team in one plugin: turns an HTML template into a checked design and design system (with Figma if asked), then builds each feature in an automatic build, test and fix loop, deploys the app, and adds features later.",
   "keywords": [
     "html",

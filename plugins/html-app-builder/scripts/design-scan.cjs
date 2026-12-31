@@ -2,7 +2,7 @@
 /* Uses an HTML file in a real browser: opens every screen it can reach,
  * measures the design, tests it, and captures layers for Figma.
  *
- *   node design-scan.cjs FILE.html|FOLDER OUTDIR [--max-states 60] [--no-explore] [--theme dark] [--jobs 4]
+ *   node design-scan.cjs FILE.html|FOLDER OUTDIR [--max-states 60] [--no-explore] [--theme dark] [--jobs 4] [--widths 1440,768,360]
  *
  * Needs playwright-core and axe-core installed in the current folder or in
  * ./.design-tools (npm i --prefix .design-tools playwright-core axe-core).
@@ -29,7 +29,7 @@ const noExplore = args.includes('--no-explore') && args.splice(args.indexOf('--n
 const theme = opt('--theme', ''), jobs = Math.max(1, +opt('--jobs', 4));
 const [file, out] = args;
 if (!file || !out) { console.error('usage: design-scan.cjs FILE.html OUTDIR'); process.exit(2); }
-const WIDTHS = [1440, 768, 360], ORIGIN = 'http://template.localhost';
+const WIDTHS = opt('--widths', '1440,768,360').split(',').map(Number), ORIGIN = 'http://template.localhost';
 const isDir = fs.statSync(file).isDirectory();
 const root = isDir ? path.resolve(file) : path.dirname(path.resolve(file));
 // Same rule as inventory.py: every .html file, index.html first.

@@ -29,7 +29,7 @@ src/
 
 ## Code rules to include
 
-- **Both:** TypeScript strict, no `any`; validate external data at the boundary; function components with typed props, stable keys, under about 200 lines; no derived state; tokens instead of hard-coded values; phone first from 360 px; semantic HTML, keyboard use and visible focus; loading, empty and error states for loaded data.
+- **Both:** TypeScript strict, no `any`; validate external data at the boundary; function components with typed props, stable keys, under about 200 lines; no derived state; tokens instead of hard-coded values; phone first from 360 px (if the user declined mobile responsiveness, write instead: keep the original's breakpoints, add none); light and dark themes, or no added dark theme, as the user chose; semantic HTML, keyboard use and visible focus; loading, empty and error states for loaded data.
 - **Next.js:** Server Components by default, `"use client"` on the smallest leaf; `next/link`, `next/image`, `next/font`, the Metadata API.
 - **React (Vite):** lazy-load route pages; data access in a feature's `api/` folder, not inside components; an error boundary around routes.
 

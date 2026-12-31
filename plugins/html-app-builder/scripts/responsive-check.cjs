@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Opens the running app at phone, tablet and desktop widths and fails on layout problems.
  *
- *   node responsive-check.cjs PAGES.txt [--start "npm run dev"] [--storage state.json] [--shots DIR]
+ *   node responsive-check.cjs PAGES.txt [--start "npm run dev"] [--storage state.json] [--shots DIR] [--widths 1440]
  *
  * PAGES.txt: one full URL per line, # for comments. --storage is a Playwright
  * storage state, for pages behind sign-in. Needs playwright-core in the current
@@ -9,11 +9,10 @@
  */
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const { createRequire } = require('module');
-const WIDTHS = [360, 768, 1024, 1440];
-
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args.splice(i, 2)[1]; };
 const start = opt('--start'), storageState = opt('--storage'), shots = opt('--shots', 'docs/qa/screenshots/layout');
+const WIDTHS = opt('--widths', '360,768,1024,1440').split(',').map(Number);
 const stop = msg => { console.error(msg); process.exit(2); };
 if (!args[0] || !fs.existsSync(args[0])) stop('usage: responsive-check.cjs PAGES.txt [--start CMD] [--storage FILE] [--shots DIR]');
 const pages = fs.readFileSync(args[0], 'utf8').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'));
@@ -27,7 +26,7 @@ if (!chromium) stop('Missing playwright-core. Run: npm i --prefix .design-tools 
 function inspect(width) {
   const out = [], name = e => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : e.classList[0] ? '.' + e.classList[0] : '')) + ` "${(e.getAttribute('aria-label') || e.textContent || e.getAttribute('alt') || '').trim().slice(0, 30)}"`;
   const meta = document.querySelector('meta[name=viewport]');
-  if (!meta || !/width\s*=\s*device-width/.test(meta.content)) out.push('no <meta name="viewport" content="width=device-width, initial-scale=1">');
+  if (width < 1024 && (!meta || !/width\s*=\s*device-width/.test(meta.content))) out.push('no <meta name="viewport" content="width=device-width, initial-scale=1">');
   const wide = document.documentElement.scrollWidth;
   if (wide > width + 1) out.push(`page is ${wide}px wide`);
   for (const e of document.body.querySelectorAll('*')) {

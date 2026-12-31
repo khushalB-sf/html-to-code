@@ -59,7 +59,7 @@ Use native elements (`button`, `input`, `select`, `dialog`) before writing behav
 
 ## Dark theme
 
-Always produce one, for the pages and the showcase. Use the page's own dark values if it has them; otherwise derive them and say so.
+Produce one, for the pages and the showcase, unless the brief says the user declined it; then add no dark values or toggle, and keep only a theme the input already has. Use the page's own dark values if it has them; otherwise derive them and say so.
 - Override the color variables under `[data-theme="dark"]` and set `color-scheme: dark`. Mix ramps with the surface color, not white.
 - Add a toggle in the app's navigation and on `/design-system`. Light is the default unless the page follows the system setting; save the choice, and apply it before first paint.
 - Check contrast on every route in dark as well (4.5:1 text, 3:1 large text and controls).
